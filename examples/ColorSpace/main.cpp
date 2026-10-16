@@ -25,6 +25,9 @@ static const uint32_t chromacityDiagramCIE2006VertSpirv[] = {
 static const uint32_t colorSpaceVertSpirv[] = {
 #include "ColorSpace.vert.spv"
 };
+static const uint32_t axesVertSpirv[] = {
+#include "Axes.vert.spv"
+};
 static const uint32_t interpolatedColorFragSpirv[] = {
 #include "InterpolatedColor.frag.spv"
 };
@@ -72,11 +75,13 @@ public:
 	vk::ShaderModule chromacityDiagramCIE1931VertModule;
 	vk::ShaderModule chromacityDiagramCIE2006VertModule;
 	vk::ShaderModule colorSpaceVertModule;
+	vk::ShaderModule axesVertModule;
 	vk::ShaderModule interpolatedColorFragModule;
 	vk::PipelineLayout pipelineLayout;
 	vk::Pipeline chromacityDiagramCIE1931Pipeline;
 	vk::Pipeline chromacityDiagramCIE2006Pipeline;
 	vk::Pipeline colorSpacePipeline;
+	vk::Pipeline axesPipeline;
 
 };
 
@@ -116,11 +121,13 @@ App::~App()
 		device.destroy(chromacityDiagramCIE1931Pipeline);
 		device.destroy(chromacityDiagramCIE2006Pipeline);
 		device.destroy(colorSpacePipeline);
+		device.destroy(axesPipeline);
 		device.destroy(pipelineLayout);
 		device.destroy(interpolatedColorFragModule);
 		device.destroy(chromacityDiagramCIE1931VertModule);
 		device.destroy(chromacityDiagramCIE2006VertModule);
 		device.destroy(colorSpaceVertModule);
+		device.destroy(axesVertModule);
 		device.destroy(commandPool);
 		device.destroy(imageAvailableFence);
 		device.destroy(renderFinishedFence);
@@ -643,6 +650,14 @@ void App::init()
 				colorSpaceVertSpirv  // pCode
 			)
 		);
+	axesVertModule =
+		device.createShaderModule(
+			vk::ShaderModuleCreateInfo(
+				vk::ShaderModuleCreateFlags(),  // flags
+				sizeof(axesVertSpirv),  // codeSize
+				axesVertSpirv  // pCode
+			)
+		);
 	interpolatedColorFragModule =
 		device.createShaderModule(
 			vk::ShaderModuleCreateInfo(
@@ -717,6 +732,8 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 	chromacityDiagramCIE2006Pipeline = nullptr;
 	device.destroy(colorSpacePipeline);
 	colorSpacePipeline = nullptr;
+	device.destroy(axesPipeline);
+	axesPipeline = nullptr;
 
 	// print info
 	cout << "Recreating swapchain (extent: " << newSurfaceExtent.width << "x" << newSurfaceExtent.height
@@ -808,9 +825,30 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 	}
 
 	// pipeline
-	tie(chromacityDiagramCIE1931Pipeline, chromacityDiagramCIE2006Pipeline, colorSpacePipeline) =
+	tie(chromacityDiagramCIE1931Pipeline, chromacityDiagramCIE2006Pipeline, colorSpacePipeline, axesPipeline) =
 		[&]()
 		{
+			// make viewport and scissor centered square
+			vk::Rect2D scissor =
+				(newSurfaceExtent.height < newSurfaceExtent.width)
+				? vk::Rect2D(vk::Offset2D((newSurfaceExtent.width - newSurfaceExtent.height) / 2, 0),
+				             vk::Extent2D(newSurfaceExtent.height, newSurfaceExtent.height))
+				: vk::Rect2D(vk::Offset2D(0, (newSurfaceExtent.height - newSurfaceExtent.width) / 2),
+				             vk::Extent2D(newSurfaceExtent.width, newSurfaceExtent.width));
+			vk::Viewport viewport(float(scissor.offset.x), float(scissor.offset.y),
+			                      float(scissor.extent.width), float(scissor.extent.height), 0.f, 1.f);
+			vk::PipelineViewportStateCreateInfo viewportState{
+				vk::PipelineViewportStateCreateFlags(),  // flags
+				1,  // viewportCount
+				&viewport,  // pViewports
+				1,  // scissorCount
+				&scissor,  // pScissors
+			};
+
+			// size of half of pixel in viewport or scissor coordinates
+			float halfPixelSize = 2.f / scissor.extent.width / 2;
+
+			// shaders
 			array<vk::PipelineShaderStageCreateInfo,2> chromacityDiagramCIE1931Shaders{
 				vk::PipelineShaderStageCreateInfo{
 					vk::PipelineShaderStageCreateFlags(),  // flags
@@ -859,6 +897,29 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 					nullptr  // pSpecializationInfo
 				},
 			};
+			array<vk::PipelineShaderStageCreateInfo,2> axesShaders{
+				vk::PipelineShaderStageCreateInfo{
+					vk::PipelineShaderStageCreateFlags(),  // flags
+					vk::ShaderStageFlagBits::eVertex,  // stage
+					axesVertModule,  // module
+					"main",  // pName
+					&(const vk::SpecializationInfo&)vk::SpecializationInfo{  // pSpecializationInfo
+						1,  // mapEntryCount
+						array{  // pMapEntries
+							vk::SpecializationMapEntry{0, 0, 4},  // constantID, offset, size
+						}.data(),
+						sizeof(float),  // dataSize
+						reinterpret_cast<void*>(&halfPixelSize)  // pData
+					}
+				},
+				vk::PipelineShaderStageCreateInfo{
+					vk::PipelineShaderStageCreateFlags(),  // flags
+					vk::ShaderStageFlagBits::eFragment,  // stage
+					interpolatedColorFragModule,  // module
+					"main",  // pName
+					nullptr  // pSpecializationInfo
+				},
+			};
 			vk::PipelineVertexInputStateCreateInfo vertexInputState{
 				vk::PipelineVertexInputStateCreateFlags(),  // flags
 				0,        // vertexBindingDescriptionCount
@@ -866,7 +927,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 				0,        // vertexAttributeDescriptionCount
 				nullptr   // pVertexAttributeDescriptions
 			};
-			vk::PipelineInputAssemblyStateCreateInfo inputAssemblyTrianglesState{
+			vk::PipelineInputAssemblyStateCreateInfo inputAssemblyTriangleListState{
 				vk::PipelineInputAssemblyStateCreateFlags(),  // flags
 				vk::PrimitiveTopology::eTriangleList,  // topology
 				VK_FALSE  // primitiveRestartEnable
@@ -876,27 +937,15 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 				vk::PrimitiveTopology::eTriangleFan,  // topology
 				VK_FALSE  // primitiveRestartEnable
 			};
+			vk::PipelineInputAssemblyStateCreateInfo inputAssemblyLineListState{
+				vk::PipelineInputAssemblyStateCreateFlags(),  // flags
+				vk::PrimitiveTopology::eLineList,  // topology
+				VK_FALSE  // primitiveRestartEnable
+			};
 			vk::PipelineInputAssemblyStateCreateInfo inputAssemblyLineStripState{
 				vk::PipelineInputAssemblyStateCreateFlags(),  // flags
 				vk::PrimitiveTopology::eLineStrip,  // topology
 				VK_FALSE  // primitiveRestartEnable
-			};
-
-			// make viewport and scissor centered square 
-			vk::Rect2D scissor =
-				(newSurfaceExtent.height < newSurfaceExtent.width)
-				? vk::Rect2D(vk::Offset2D((newSurfaceExtent.width - newSurfaceExtent.height) / 2, 0),
-				             vk::Extent2D(newSurfaceExtent.height, newSurfaceExtent.height))
-				: vk::Rect2D(vk::Offset2D(0, (newSurfaceExtent.height - newSurfaceExtent.width) / 2),
-				             vk::Extent2D(newSurfaceExtent.width, newSurfaceExtent.width));
-			vk::Viewport viewport(float(scissor.offset.x), float(scissor.offset.y),
-			                      float(scissor.extent.width), float(scissor.extent.height), 0.f, 1.f);
-			vk::PipelineViewportStateCreateInfo viewportState{
-				vk::PipelineViewportStateCreateFlags(),  // flags
-				1,  // viewportCount
-				&viewport,  // pViewports
-				1,  // scissorCount
-				&scissor,  // pScissors
 			};
 
 			vk::PipelineRasterizationStateCreateInfo rasterizationState{
@@ -941,7 +990,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 				array<float,4>{0.f,0.f,0.f,0.f}  // blendConstants
 			};
 
-			array<vk::GraphicsPipelineCreateInfo,3> createInfoList{
+			array<vk::GraphicsPipelineCreateInfo, 4> createInfoList{
 				vk::GraphicsPipelineCreateInfo{
 					vk::PipelineCreateFlags(),  // flags
 					2,  // stageCount
@@ -985,7 +1034,26 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 					2,  // stageCount
 					colorSpaceShaders.data(),  // pStages
 					&vertexInputState,  // pVertexInputState
-					&inputAssemblyTrianglesState,  // pInputAssemblyState
+					&inputAssemblyTriangleListState,  // pInputAssemblyState
+					nullptr, // pTessellationState
+					&viewportState,  // pViewportState
+					&rasterizationState,  // pRasterizationState
+					&multisampleState,  // pMultisampleState
+					nullptr,  // pDepthStencilState
+					&colorBlendState,  // pColorBlendState
+					nullptr,  // pDynamicState
+					pipelineLayout,  // layout
+					renderPass,  // renderPass
+					0,  // subpass
+					vk::Pipeline(nullptr),  // basePipelineHandle
+					-1 // basePipelineIndex
+				},
+				vk::GraphicsPipelineCreateInfo{
+					vk::PipelineCreateFlags(),  // flags
+					2,  // stageCount
+					axesShaders.data(),  // pStages
+					&vertexInputState,  // pVertexInputState
+					&inputAssemblyLineListState,  // pInputAssemblyState
 					nullptr, // pTessellationState
 					&viewportState,  // pViewportState
 					&rasterizationState,  // pRasterizationState
@@ -1003,7 +1071,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 
 			// create pipelines
 			// (use no-throw version of createGraphicsPipelines() to avoid bug in Vulkan-HPP, https://github.com/KhronosGroup/Vulkan-Hpp/issues/2367, fixed in v1.4.336)
-			array<vk::Pipeline,3> pipelines = {};
+			array<vk::Pipeline, 4> pipelines = {};
 			vk::Result r =
 				device.createGraphicsPipelines(
 					nullptr,  // pipelineCache
@@ -1019,7 +1087,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 			}
 
 			// return pipelines
-			return tuple(pipelines[0], pipelines[1], pipelines[2]);
+			return tuple(pipelines[0], pipelines[1], pipelines[2], pipelines[3]);
 
 		}();
 }
@@ -1154,6 +1222,21 @@ void App::frame(VulkanWindow&)
 		3,  // vertexCount
 		1,  // instanceCount
 		firstVertex,  // firstVertex
+		0   // firstInstance
+	);
+
+	// draw axes
+	commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, axesPipeline);
+	commandBuffer.draw(  // draw square using line list
+		8,  // vertexCount
+		1,  // instanceCount
+		0,  // firstVertex
+		0   // firstInstance
+	);
+	commandBuffer.draw(  // draw markings using line list
+		72,  // vertexCount
+		1,  // instanceCount
+		8,  // firstVertex
 		0   // firstInstance
 	);
 

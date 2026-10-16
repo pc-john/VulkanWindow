@@ -14,6 +14,7 @@ set(APP_INCLUDES
 )
 
 set(APP_SHADERS
+	Axes.vert
 	ChromacityDiagram-CIE1931.vert
 	ChromacityDiagram-CIE2006.vert
 	ColorSpace.vert
