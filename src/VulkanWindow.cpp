@@ -925,6 +925,11 @@ void VulkanWindow::init()
 	if(win32::windowClass)
 		return;
 
+	// black brush for window background
+	// (during resizing and before first frame appears)
+	HBRUSH backgroundBrush = (HBRUSH)GetStockObject(BLACK_BRUSH);
+	assert(backgroundBrush && "GetStockObject(BLACK_BRUSH) failed.");
+
 	// register window class with the first window
 	win32::hInstance = GetModuleHandle(NULL);
 	win32::windowClass =
@@ -938,7 +943,7 @@ void VulkanWindow::init()
 				HINSTANCE(win32::hInstance),  // hInstance
 				LoadIcon(NULL, IDI_APPLICATION),  // hIcon
 				LoadCursor(NULL, IDC_ARROW),  // hCursor
-				(HBRUSH)(COLOR_WINDOW + 1),  // hbrBackground
+				backgroundBrush,      // hbrBackground
 				NULL,                 // lpszMenuName
 				L"VulkanWindow",      // lpszClassName
 				LoadIcon(NULL, IDI_APPLICATION)  // hIconSm
