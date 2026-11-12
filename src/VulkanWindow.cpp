@@ -290,6 +290,7 @@ struct win32 {
 	// general win32 global variables
 	static inline void* hInstance = 0;  // void* is used instead of HINSTANCE type to avoid #include <windows.h>
 	static inline uint16_t windowClass = 0;  // uint16_t is used instead of ATOM type to avoid #include <windows.h>
+	static inline DPI_AWARENESS_CONTEXT (*SetThreadDpiAwarenessContext)(DPI_AWARENESS_CONTEXT) = nullptr;
 	static inline const vector<const char*> requiredInstanceExtensions =
 		{ "VK_KHR_surface", "VK_KHR_win32_surface" };
 
@@ -926,7 +927,7 @@ void VulkanWindow::init()
 		return;
 
 	// black brush for window background
-	// (during resizing and before first frame appears)
+	// (used during resizing and before the first frame appears)
 	HBRUSH backgroundBrush = (HBRUSH)GetStockObject(BLACK_BRUSH);
 	assert(backgroundBrush && "GetStockObject(BLACK_BRUSH) failed.");
 
@@ -951,6 +952,13 @@ void VulkanWindow::init()
 		);
 	if(!win32::windowClass)
 		throw runtime_error("Cannot register window class.");
+
+	// get address of SetThreadDpiAwarenessContext()
+	// (it was introduced by Windows 10 version 1607)
+	HMODULE m = GetModuleHandleW(L"user32.dll");
+	if(!m)
+		throw runtime_error("Cannot get user32.dll module handle.");
+	win32::SetThreadDpiAwarenessContext = reinterpret_cast<DPI_AWARENESS_CONTEXT (*)(DPI_AWARENESS_CONTEXT)>(GetProcAddress(m, "SetThreadDpiAwarenessContext"));
 
 	// init keyboard stuff
 	// (WM_INPUTLANGCHANGE is sent after keyboard layout was changed;
@@ -1953,6 +1961,13 @@ VkSurfaceKHR VulkanWindow::createInternal(VkInstance instance, uint32_t width, u
 	_win32.hiddenWindowFramePending = false;
 	_win32.titleBarLeftButtonDownMsgOnHold = false;
 
+	// thread DPI awareness context
+	// (this disables DPI scaling and makes the window to use native pixels)
+	DPI_AWARENESS_CONTEXT savedDpiAwarenessContext;
+	if(win32::SetThreadDpiAwarenessContext)
+		savedDpiAwarenessContext = win32::SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
+	// prepare window creation
 	DWORD style = WS_OVERLAPPEDWINDOW;
 	DWORD exStyle = WS_EX_WINDOWEDGE;
 	RECT rect{ 0, 0, LONG(_surfaceWidth), LONG(_surfaceHeight) };
@@ -1999,6 +2014,10 @@ VkSurfaceKHR VulkanWindow::createInternal(VkInstance instance, uint32_t width, u
 		);
 	if(r != VK_SUCCESS)
 		throw runtime_error(string("VulkanWindow: vkCreateWin32SurfaceKHR() failed (return code: ") + to_string(r) + ").");
+
+	// restore original DPI awareness context
+	if(win32::SetThreadDpiAwarenessContext)
+		win32::SetThreadDpiAwarenessContext(savedDpiAwarenessContext);
 
 	return _surface;
 
