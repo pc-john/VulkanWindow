@@ -114,9 +114,8 @@ void App::init()
 					VK_MAKE_VERSION(0,0,0),  // engine version
 					VK_API_VERSION_1_0,      // api version
 				},
-				0, nullptr,  // no layers
-				VulkanWindow::requiredExtensionCount(),  // enabled extension count
-				VulkanWindow::requiredExtensionNames(),  // enabled extension names
+				{},  // no layers
+				VulkanWindow::requiredInstanceExtensions(),  // enabled extensions
 			}
 		);
 

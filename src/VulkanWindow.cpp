@@ -304,11 +304,8 @@ struct win32 {
 
 };
 
-// required instance extensions functions
-const std::vector<const char*>& VulkanWindow::requiredExtensions()  { return win32::requiredInstanceExtensions; }
-std::vector<const char*>& VulkanWindow::appendRequiredExtensions(std::vector<const char*>& v)  { v.insert(v.end(), win32::requiredInstanceExtensions.begin(), win32::requiredInstanceExtensions.end()); return v; }
-uint32_t VulkanWindow::requiredExtensionCount()  { return uint32_t(win32::requiredInstanceExtensions.size()); }
-const char* const* VulkanWindow::requiredExtensionNames()  { return win32::requiredInstanceExtensions.data(); }
+// required Vulkan instance extensions
+const std::vector<const char*>& VulkanWindow::requiredInstanceExtensions()  { return win32::requiredInstanceExtensions; }
 
 #elif defined(VULKAN_WINDOW_XLIB)
 
@@ -350,11 +347,8 @@ struct xlib {
 
 };
 
-// required instance extensions functions
-const std::vector<const char*>& VulkanWindow::requiredExtensions()  { return xlib::requiredInstanceExtensions; }
-std::vector<const char*>& VulkanWindow::appendRequiredExtensions(std::vector<const char*>& v)  { v.insert(v.end(), xlib::requiredInstanceExtensions.begin(), xlib::requiredInstanceExtensions.end()); return v; }
-uint32_t VulkanWindow::requiredExtensionCount()  { return uint32_t(xlib::requiredInstanceExtensions.size()); }
-const char* const* VulkanWindow::requiredExtensionNames()  { return xlib::requiredInstanceExtensions.data(); }
+// required Vulkan instance extensions
+const std::vector<const char*>& VulkanWindow::requiredInstanceExtensions()  { return xlib::requiredInstanceExtensions; }
 
 #elif defined(VULKAN_WINDOW_WAYLAND)
 
@@ -416,11 +410,8 @@ struct wayland {
 
 };
 
-// required instance extensions functions
-const std::vector<const char*>& VulkanWindow::requiredExtensions()  { return wayland::requiredInstanceExtensions; }
-std::vector<const char*>& VulkanWindow::appendRequiredExtensions(std::vector<const char*>& v)  { v.insert(v.end(), wayland::requiredInstanceExtensions.begin(), wayland::requiredInstanceExtensions.end()); return v; }
-uint32_t VulkanWindow::requiredExtensionCount()  { return uint32_t(wayland::requiredInstanceExtensions.size()); }
-const char* const* VulkanWindow::requiredExtensionNames()  { return wayland::requiredInstanceExtensions.data(); }
+// required Vulkan instance extensions
+const std::vector<const char*>& VulkanWindow::requiredInstanceExtensions()  { return wayland::requiredInstanceExtensions; }
 
 #elif defined(VULKAN_WINDOW_SDL3) || defined(VULKAN_WINDOW_SDL2)
 
@@ -3951,10 +3942,10 @@ void VulkanWindowPrivate::keyboardListenerModifiers(void* data, wl_keyboard* key
 #elif defined(VULKAN_WINDOW_SDL3)
 
 
-const vector<const char*>& VulkanWindow::requiredExtensions()
+const vector<const char*>& VulkanWindow::requiredInstanceExtensions()
 {
 	// SDL must be initialized to call this function
-	assert(sdl::initialized && "VulkanWindow::init() must be called before calling VulkanWindow::requiredExtensions().");
+	assert(sdl::initialized && "VulkanWindow::init() must be called before calling VulkanWindow::requiredInstanceExtensions().");
 
 	// get required instance extensions
 	Uint32 count;
@@ -3967,11 +3958,6 @@ const vector<const char*>& VulkanWindow::requiredExtensions()
 		sdl::requiredInstanceExtensions.emplace_back(p[i]);
 	return sdl::requiredInstanceExtensions;
 }
-
-
-vector<const char*>& VulkanWindow::appendRequiredExtensions(vector<const char*>& v)  { auto& l=requiredExtensions(); v.insert(v.end(), l.begin(), l.end()); return v; }
-uint32_t VulkanWindow::requiredExtensionCount()  { return uint32_t(requiredExtensions().size()); }
-const char* const* VulkanWindow::requiredExtensionNames()  { return requiredExtensions().data(); }
 
 
 bool VulkanWindow::visible() const
@@ -4307,10 +4293,10 @@ void VulkanWindow::scheduleFrame()
 #elif defined(VULKAN_WINDOW_SDL2)
 
 
-const vector<const char*>& VulkanWindow::requiredExtensions()
+const vector<const char*>& VulkanWindow::requiredInstanceExtensions()
 {
 	// SDL must be initialized to call this function
-	assert(sdl::initialized && "VulkanWindow::init() must be called before calling VulkanWindow::requiredExtensions().");
+	assert(sdl::initialized && "VulkanWindow::init() must be called before calling VulkanWindow::requiredInstanceExtensions().");
 
 	// cache the result in static local variable
 	// so extension list is constructed only once
@@ -4342,10 +4328,6 @@ const vector<const char*>& VulkanWindow::requiredExtensions()
 
 	return l;
 }
-
-vector<const char*>& VulkanWindow::appendRequiredExtensions(vector<const char*>& v)  { auto& l=requiredExtensions(); v.insert(v.end(), l.begin(), l.end()); return v; }
-uint32_t VulkanWindow::requiredExtensionCount()  { return uint32_t(requiredExtensions().size()); }
-const char* const* VulkanWindow::requiredExtensionNames()  { return requiredExtensions().data(); }
 
 
 bool VulkanWindow::visible() const
@@ -4678,7 +4660,7 @@ void VulkanWindow::scheduleFrame()
 #elif defined(VULKAN_WINDOW_GLFW)
 
 
-const vector<const char*>& VulkanWindow::requiredExtensions()
+const vector<const char*>& VulkanWindow::requiredInstanceExtensions()
 {
 	// cache the result in static local variable
 	// so extension list is constructed only once
@@ -4705,11 +4687,6 @@ const vector<const char*>& VulkanWindow::requiredExtensions()
 
 	return l;
 }
-
-
-vector<const char*>& VulkanWindow::appendRequiredExtensions(vector<const char*>& v)  { auto& l=requiredExtensions(); v.insert(v.end(), l.begin(), l.end()); return v; }
-uint32_t VulkanWindow::requiredExtensionCount()  { return uint32_t(requiredExtensions().size()); }
-const char* const* VulkanWindow::requiredExtensionNames()  { return requiredExtensions().data(); }
 
 
 bool VulkanWindow::visible() const
@@ -4829,7 +4806,7 @@ void VulkanWindow::scheduleFrame()
 #elif defined(VULKAN_WINDOW_QT)
 
 
-const vector<const char*>& VulkanWindow::requiredExtensions()
+const vector<const char*>& VulkanWindow::requiredInstanceExtensions()
 {
 	static vector<const char*> l =
 		[]() {
@@ -4841,17 +4818,13 @@ const vector<const char*>& VulkanWindow::requiredExtensions()
 			else if(platform == "xcb")
 				return vector<const char*>{ "VK_KHR_surface", "VK_KHR_xcb_surface" };
 			else if(platform == "")
-				throw runtime_error("VulkanWindow::requiredExtensions(): QGuiApplication not initialized or unknown Qt platform.");
+				throw runtime_error("VulkanWindow::requiredInstanceExtensions(): QGuiApplication not initialized or unknown Qt platform.");
 			else
-				throw runtime_error("VulkanWindow::requiredExtensions(): Unknown Qt platform \"" + platform.toStdString() + "\".");
+				throw runtime_error("VulkanWindow::requiredInstanceExtensions(): Unknown Qt platform \"" + platform.toStdString() + "\".");
 		}();
 
 	return l;
 }
-
-vector<const char*>& VulkanWindow::appendRequiredExtensions(vector<const char*>& v)  { auto& l=requiredExtensions(); v.insert(v.end(), l.begin(), l.end()); return v; }
-uint32_t VulkanWindow::requiredExtensionCount()  { return uint32_t(requiredExtensions().size()); }
-const char* const* VulkanWindow::requiredExtensionNames()  { return requiredExtensions().data(); }
 
 
 bool VulkanWindow::visible() const
@@ -5886,6 +5859,25 @@ string VulkanWindow::toString(KeyCode keyCode)
 	s.reserve(4);  // this shall allocate at least 4 chars and one null byte, e.g. at least 5 bytes
 	s.assign(toCharArray(keyCode).data());
 	return s;
+}
+
+
+vector<const char*>& VulkanWindow::appendRequiredInstanceExtensions(vector<const char*>& v)
+{
+	auto& l = requiredInstanceExtensions();
+	v.reserve(v.size() + l.size());
+
+	// insert only extensions not alredy present in v
+	vector<const char*>::const_iterator it1,ite1,it2,ite2;
+	for(it1=v.begin(), ite1=v.end(); it1!=ite1; it1++) {
+		for(it2=l.begin(), ite2=l.end(); it2!=ite2; it2++)
+			if(strcmp(*it2, *it1) == 0)
+				goto found;
+		v.push_back(*it2);
+	found:;
+	}
+
+	return v;
 }
 
 

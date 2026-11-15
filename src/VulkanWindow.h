@@ -313,13 +313,14 @@ public:
 	// exception handling
 	static inline std::exception_ptr thrownException;
 
-	// required Vulkan Instance extensions
-	// (calling VulkanWindow::requiredExtensions() requires already initialized QGuiApplication on Qt,
-	// and VulkanWindow::init(...) already called on SDL and GLFW)
-	static const std::vector<const char*>& requiredExtensions();
-	static std::vector<const char*>& appendRequiredExtensions(std::vector<const char*>& v);
-	static uint32_t requiredExtensionCount();
-	static const char* const* requiredExtensionNames();
+	// required Vulkan instance extensions
+	// (Some initialization is needed on some platforms before calling required instance extension functions.
+	// Particularly, VulkanWindow::init(...) must be called on SDL and GLFW.
+	// VulkanWindow::init(...) or already initialized QGuiApplication is required on Qt.)
+	static const std::vector<const char*>& requiredInstanceExtensions();
+	static std::vector<const char*>& appendRequiredInstanceExtensions(std::vector<const char*>& v);
+	static uint32_t requiredInstanceExtensionCount();
+	static const char* const* requiredInstanceExtensionNames();
 
 };
 
@@ -360,6 +361,8 @@ inline void VulkanWindow::showNormal()  { setWindowState(WindowState::Normal); }
 inline void VulkanWindow::showMinimized()  { setWindowState(WindowState::Minimized); }
 inline void VulkanWindow::scheduleResize()  { _resizePending = true; scheduleFrame(); }
 inline constexpr VulkanWindow::KeyCode VulkanWindow::fromAscii(char ch)  { return VulkanWindow::KeyCode(ch); }
+inline uint32_t VulkanWindow::requiredInstanceExtensionCount()  { return uint32_t(requiredInstanceExtensions().size()); }
+inline const char* const* VulkanWindow::requiredInstanceExtensionNames()  { return requiredInstanceExtensions().data(); }
 
 
 // nifty counter / Schwarz counter

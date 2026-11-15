@@ -350,7 +350,7 @@ void App::init()
 	cout << endl;
 
 	// Vulkan instance
-	vector<const char*> requiredExtensions = VulkanWindow::requiredExtensions();
+	vector<const char*> requiredExtensions = VulkanWindow::requiredInstanceExtensions();
 	requiredExtensions.push_back("VK_EXT_swapchain_colorspace");
 	instance =
 		vk::createInstance(
