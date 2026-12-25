@@ -314,9 +314,10 @@ public:
 	static inline std::exception_ptr thrownException;
 
 	// required Vulkan instance extensions
-	// (Some initialization is needed on some platforms before calling required instance extension functions.
-	// Particularly, VulkanWindow::init(...) must be called on SDL and GLFW.
-	// VulkanWindow::init(...) or already initialized QGuiApplication is required on Qt.)
+	// (Some initialization might be needed on some platforms before calling
+	// required instance extension functions. Particularly,
+	// VulkanWindow::init(...) or already initialized QGuiApplication is required on Qt6 and Qt5.
+	// And VulkanWindow::init(...) must be called on SDL3, SDL2 and GLFW.)
 	static const std::vector<const char*>& requiredInstanceExtensions();
 	static std::vector<const char*>& appendRequiredInstanceExtensions(std::vector<const char*>& v);
 	static uint32_t requiredInstanceExtensionCount();

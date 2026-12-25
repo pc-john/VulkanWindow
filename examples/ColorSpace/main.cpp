@@ -824,7 +824,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 				device.createSemaphore(semaphoreCreateInfo));
 	}
 
-	// pipeline
+	// pipelines
 	tie(chromacityDiagramCIE1931Pipeline, chromacityDiagramCIE2006Pipeline, colorSpacePipeline, axesPipeline) =
 		[&]()
 		{
@@ -835,8 +835,11 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 				             vk::Extent2D(newSurfaceExtent.height, newSurfaceExtent.height))
 				: vk::Rect2D(vk::Offset2D(0, (newSurfaceExtent.height - newSurfaceExtent.width) / 2),
 				             vk::Extent2D(newSurfaceExtent.width, newSurfaceExtent.width));
-			vk::Viewport viewport(float(scissor.offset.x), float(scissor.offset.y),
-			                      float(scissor.extent.width), float(scissor.extent.height), 0.f, 1.f);
+			vk::Viewport viewport(
+				float(scissor.offset.x), float(scissor.offset.y),
+				float(scissor.extent.width), float(scissor.extent.height),
+				0.f, 1.f
+			);
 			vk::PipelineViewportStateCreateInfo viewportState{
 				vk::PipelineViewportStateCreateFlags(),  // flags
 				1,  // viewportCount
@@ -849,7 +852,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 			float halfPixelSize = 2.f / scissor.extent.width / 2;
 
 			// shaders
-			array<vk::PipelineShaderStageCreateInfo,2> chromacityDiagramCIE1931Shaders{
+			array<vk::PipelineShaderStageCreateInfo, 2> chromacityDiagramCIE1931Shaders{
 				vk::PipelineShaderStageCreateInfo{
 					vk::PipelineShaderStageCreateFlags(),  // flags
 					vk::ShaderStageFlagBits::eVertex,  // stage
@@ -865,7 +868,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 					nullptr  // pSpecializationInfo
 				},
 			};
-			array<vk::PipelineShaderStageCreateInfo,2> chromacityDiagramCIE2006Shaders{
+			array<vk::PipelineShaderStageCreateInfo, 2> chromacityDiagramCIE2006Shaders{
 				vk::PipelineShaderStageCreateInfo{
 					vk::PipelineShaderStageCreateFlags(),  // flags
 					vk::ShaderStageFlagBits::eVertex,  // stage
@@ -881,7 +884,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 					nullptr  // pSpecializationInfo
 				},
 			};
-			array<vk::PipelineShaderStageCreateInfo,2> colorSpaceShaders{
+			array<vk::PipelineShaderStageCreateInfo, 2> colorSpaceShaders{
 				vk::PipelineShaderStageCreateInfo{
 					vk::PipelineShaderStageCreateFlags(),  // flags
 					vk::ShaderStageFlagBits::eVertex,  // stage
@@ -897,7 +900,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 					nullptr  // pSpecializationInfo
 				},
 			};
-			array<vk::PipelineShaderStageCreateInfo,2> axesShaders{
+			array<vk::PipelineShaderStageCreateInfo, 2> axesShaders{
 				vk::PipelineShaderStageCreateInfo{
 					vk::PipelineShaderStageCreateFlags(),  // flags
 					vk::ShaderStageFlagBits::eVertex,  // stage
@@ -910,7 +913,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 						}.data(),
 						sizeof(float),  // dataSize
 						reinterpret_cast<void*>(&halfPixelSize)  // pData
-					}
+					},
 				},
 				vk::PipelineShaderStageCreateInfo{
 					vk::PipelineShaderStageCreateFlags(),  // flags
@@ -1070,7 +1073,7 @@ void App::resize(VulkanWindow&, uint32_t& widthToBeSet, uint32_t& heightToBeSet)
 			};
 
 			// create pipelines
-			// (use no-throw version of createGraphicsPipelines() to avoid bug in Vulkan-HPP, https://github.com/KhronosGroup/Vulkan-Hpp/issues/2367, fixed in v1.4.336)
+			// (use no-throw version of createGraphicsPipelines() to avoid bug in Vulkan-HPP, https://github.com/KhronosGroup/Vulkan-Hpp/issues/2367, fixed in v1.4.336, fix merged on 2025-12-02)
 			array<vk::Pipeline, 4> pipelines = {};
 			vk::Result r =
 				device.createGraphicsPipelines(
